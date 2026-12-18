@@ -19,7 +19,7 @@ Inputs
     production feature matrices via r2_ml_common.production_setup()
 
 Outputs
-    Manuscript_AAPS_Journal/Revision2_Submission/Figures/<name>.tiff (LZW, RGB)
+    <submission package>/Figures/<name>.tiff (LZW, RGB; package from r2_paths.py)
     and <name>.png for Figure1_Framework_Overview (600 dpi),
     Figure3_Target_Attainment, Figure4_ML_Performance, Figure5_SHAP_Analysis,
     Figure6_Risk_Stratification, Figure7_Dose_Optimization, Graphical_Abstract
@@ -47,13 +47,14 @@ from matplotlib.patches import FancyBboxPatch, Patch  # noqa: E402
 from PIL import Image  # noqa: E402
 from scipy import stats  # noqa: E402
 from sklearn.metrics import brier_score_loss, roc_auc_score, roc_curve  # noqa: E402
+from r2_paths import FIGURE_DIR  # noqa: E402
 
 warnings.filterwarnings('ignore')
 
 REPO = Path(__file__).resolve().parent
 RES = REPO / 'results'
 R2 = RES / 'revision2'
-FIG_DIR = REPO / 'Manuscript_AAPS_Journal' / 'Revision2_Submission' / 'Figures'
+FIG_DIR = FIGURE_DIR                      # current revision's package (r2_paths.py)
 VALUES_JSON = R2 / 'figure_values.json'
 
 # --------------------------------------------------------------------------- #
