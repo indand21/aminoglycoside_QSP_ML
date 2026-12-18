@@ -810,20 +810,20 @@
   "_meta": {
     "script": "r2_figures_main.py",
     "files": [
-      "C:\\Users\\ANAND\\OneDrive - aiimsbhubaneswar.edu.in\\Aminoglycosides_QSP\\aminoglycoside_QSP_ML\\Manuscript_AAPS_Journal\\Revision3_Submission\\Figures\\Figure1_Framework_Overview.tiff",
-      "C:\\Users\\ANAND\\OneDrive - aiimsbhubaneswar.edu.in\\Aminoglycosides_QSP\\aminoglycoside_QSP_ML\\Manuscript_AAPS_Journal\\Revision3_Submission\\Figures\\Figure1_Framework_Overview.png",
-      "C:\\Users\\ANAND\\OneDrive - aiimsbhubaneswar.edu.in\\Aminoglycosides_QSP\\aminoglycoside_QSP_ML\\Manuscript_AAPS_Journal\\Revision3_Submission\\Figures\\Figure3_Target_Attainment.tiff",
-      "C:\\Users\\ANAND\\OneDrive - aiimsbhubaneswar.edu.in\\Aminoglycosides_QSP\\aminoglycoside_QSP_ML\\Manuscript_AAPS_Journal\\Revision3_Submission\\Figures\\Figure3_Target_Attainment.png",
-      "C:\\Users\\ANAND\\OneDrive - aiimsbhubaneswar.edu.in\\Aminoglycosides_QSP\\aminoglycoside_QSP_ML\\Manuscript_AAPS_Journal\\Revision3_Submission\\Figures\\Figure4_ML_Performance.tiff",
-      "C:\\Users\\ANAND\\OneDrive - aiimsbhubaneswar.edu.in\\Aminoglycosides_QSP\\aminoglycoside_QSP_ML\\Manuscript_AAPS_Journal\\Revision3_Submission\\Figures\\Figure4_ML_Performance.png",
-      "C:\\Users\\ANAND\\OneDrive - aiimsbhubaneswar.edu.in\\Aminoglycosides_QSP\\aminoglycoside_QSP_ML\\Manuscript_AAPS_Journal\\Revision3_Submission\\Figures\\Figure5_SHAP_Analysis.tiff",
-      "C:\\Users\\ANAND\\OneDrive - aiimsbhubaneswar.edu.in\\Aminoglycosides_QSP\\aminoglycoside_QSP_ML\\Manuscript_AAPS_Journal\\Revision3_Submission\\Figures\\Figure5_SHAP_Analysis.png",
-      "C:\\Users\\ANAND\\OneDrive - aiimsbhubaneswar.edu.in\\Aminoglycosides_QSP\\aminoglycoside_QSP_ML\\Manuscript_AAPS_Journal\\Revision3_Submission\\Figures\\Figure6_Risk_Stratification.tiff",
-      "C:\\Users\\ANAND\\OneDrive - aiimsbhubaneswar.edu.in\\Aminoglycosides_QSP\\aminoglycoside_QSP_ML\\Manuscript_AAPS_Journal\\Revision3_Submission\\Figures\\Figure6_Risk_Stratification.png",
-      "C:\\Users\\ANAND\\OneDrive - aiimsbhubaneswar.edu.in\\Aminoglycosides_QSP\\aminoglycoside_QSP_ML\\Manuscript_AAPS_Journal\\Revision3_Submission\\Figures\\Figure7_Dose_Optimization.tiff",
-      "C:\\Users\\ANAND\\OneDrive - aiimsbhubaneswar.edu.in\\Aminoglycosides_QSP\\aminoglycoside_QSP_ML\\Manuscript_AAPS_Journal\\Revision3_Submission\\Figures\\Figure7_Dose_Optimization.png",
-      "C:\\Users\\ANAND\\OneDrive - aiimsbhubaneswar.edu.in\\Aminoglycosides_QSP\\aminoglycoside_QSP_ML\\Manuscript_AAPS_Journal\\Revision3_Submission\\Figures\\Graphical_Abstract.tiff",
-      "C:\\Users\\ANAND\\OneDrive - aiimsbhubaneswar.edu.in\\Aminoglycosides_QSP\\aminoglycoside_QSP_ML\\Manuscript_AAPS_Journal\\Revision3_Submission\\Figures\\Graphical_Abstract.png"
+      "Manuscript_AAPS_Journal/Revision3_Submission/Figures/Figure1_Framework_Overview.tiff",
+      "Manuscript_AAPS_Journal/Revision3_Submission/Figures/Figure1_Framework_Overview.png",
+      "Manuscript_AAPS_Journal/Revision3_Submission/Figures/Figure3_Target_Attainment.tiff",
+      "Manuscript_AAPS_Journal/Revision3_Submission/Figures/Figure3_Target_Attainment.png",
+      "Manuscript_AAPS_Journal/Revision3_Submission/Figures/Figure4_ML_Performance.tiff",
+      "Manuscript_AAPS_Journal/Revision3_Submission/Figures/Figure4_ML_Performance.png",
+      "Manuscript_AAPS_Journal/Revision3_Submission/Figures/Figure5_SHAP_Analysis.tiff",
+      "Manuscript_AAPS_Journal/Revision3_Submission/Figures/Figure5_SHAP_Analysis.png",
+      "Manuscript_AAPS_Journal/Revision3_Submission/Figures/Figure6_Risk_Stratification.tiff",
+      "Manuscript_AAPS_Journal/Revision3_Submission/Figures/Figure6_Risk_Stratification.png",
+      "Manuscript_AAPS_Journal/Revision3_Submission/Figures/Figure7_Dose_Optimization.tiff",
+      "Manuscript_AAPS_Journal/Revision3_Submission/Figures/Figure7_Dose_Optimization.png",
+      "Manuscript_AAPS_Journal/Revision3_Submission/Figures/Graphical_Abstract.tiff",
+      "Manuscript_AAPS_Journal/Revision3_Submission/Figures/Graphical_Abstract.png"
     ]
   }
 }

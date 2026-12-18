@@ -178,7 +178,8 @@ def save(fig, name, dpi):
     img.save(png, dpi=(dpi, dpi))
     img.save(tif, format='TIFF', compression='tiff_lzw', dpi=(dpi, dpi))
     print(f'  wrote {tif.name} ({img.size[0]}x{img.size[1]} px, {dpi} dpi) + .png')
-    return [str(tif), str(png)]
+    # repo-relative, so figure_values.json does not depend on the machine that ran this
+    return [p.relative_to(REPO).as_posix() for p in (tif, png)]
 
 
 def reliability_bins(y, p, n_bins=N_BINS):
