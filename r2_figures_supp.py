@@ -18,7 +18,7 @@ Inputs
   production feature matrices via r2_ml_common.production_setup()
 
 Outputs
-  Manuscript_AAPS_Journal/Revision2_Submission/Supplementary/figure_png/FigureS2..S7*.png
+  <submission package>/Supplementary/figure_png/FigureS2..S7*.png (package from r2_paths.py)
   results/revision2/supp_figure_values.json
 
 S1 (PopPK diagnostics) is produced elsewhere.
@@ -48,12 +48,14 @@ from scipy import stats  # noqa: E402
 from sklearn.metrics import (average_precision_score, brier_score_loss,  # noqa: E402
                              precision_recall_curve, roc_auc_score, roc_curve)
 
+from r2_paths import SUPP_FIGURE_DIR  # noqa: E402
+
 warnings.filterwarnings('ignore')
 
 REPO_ROOT = Path(__file__).resolve().parent
 R2 = REPO_ROOT / 'results' / 'revision2'
 P4 = REPO_ROOT / 'results' / 'phase4_ml_enhanced'
-FIG_DIR = REPO_ROOT / 'Manuscript_AAPS_Journal' / 'Revision2_Submission' / 'Supplementary' / 'figure_png'
+FIG_DIR = SUPP_FIGURE_DIR                 # current revision's package (r2_paths.py)
 VALUES_PATH = R2 / 'supp_figure_values.json'
 
 # ----------------------------------------------------------------------------- #

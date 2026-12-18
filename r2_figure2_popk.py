@@ -18,7 +18,7 @@ Supplementary Figure S1 shows the production fit (models/phase2_popk_trace_likel
   B  common-scale comparison with the generating model (Table 3B);
   C, D  individual CL and Vc (posterior mean) vs true values.
 
-Run with the PyMC venv (needs arviz). Outputs: Revision2_Submission/Figures/
+Run with the PyMC venv (needs arviz). Outputs (package from r2_paths.py): Figures/
 Figure2_PopPK_Diagnostics.{tiff,png}; Supplementary/figure_png/
 FigureS1_PopPK_Production_Fit.png; results/revision2/figure2_values.json
 """
@@ -36,10 +36,12 @@ import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
 
+from r2_paths import FIGURE_DIR, SUPP_FIGURE_DIR
+
 REPO = Path(__file__).resolve().parent
 R2 = REPO / 'results' / 'revision2'
-FIG = REPO / 'Manuscript_AAPS_Journal' / 'Revision2_Submission' / 'Figures'
-SUPP = REPO / 'Manuscript_AAPS_Journal' / 'Revision2_Submission' / 'Supplementary' / 'figure_png'
+FIG = FIGURE_DIR                          # current revision's package (r2_paths.py)
+SUPP = SUPP_FIGURE_DIR
 COL = {'amikacin': '#0072B2', 'gentamicin': '#E69F00'}
 plt.rcParams.update({'font.family': 'sans-serif', 'font.sans-serif': ['Arial', 'DejaVu Sans'],
                      'font.size': 8, 'axes.labelsize': 9, 'axes.titlesize': 9,

@@ -13,7 +13,7 @@ regenerated first with refit_popk.py (slow), and the R2 refits are run unless
 --skip-refit is given, in which case their traces must already exist.
 
 The manuscript build (tables, Word documents, tracked-changes copy) lives in
-Manuscript_AAPS_Journal/, which is not part of the public repository; those
+the current revision's package under Manuscript_AAPS_Journal/ (r2_paths.py), which is not part of the public repository; those
 steps run only when that folder is present.
 
 The console output (stdout and stderr) of the steps that have a log in
@@ -36,8 +36,10 @@ import subprocess
 import sys
 from pathlib import Path
 
+from r2_paths import BUILD_SCRIPT, SOURCE_DIR
+
 ROOT = Path(__file__).resolve().parent
-SRC = ROOT / 'Manuscript_AAPS_Journal' / 'Revision2_Submission' / '_source'
+SRC = SOURCE_DIR                        # current revision's manuscript sources (r2_paths.py)
 MODELS = ROOT / 'models'
 LOGS = ROOT / 'results' / 'revision2'
 R1_TRACE = MODELS / 'phase2_popk_trace_likelihood.nc'
@@ -110,8 +112,8 @@ def main():
     run(base, 'r2_figures_supp.py', log='figures_supp.log')   # Figures S2-S7
 
     if SRC.exists():                                          # private manuscript build
-        run(base, 'make_tables.py', cwd=SRC)                  # tables_R2.md
-        run(base, 'build_r2.py', cwd=SRC)                     # Word documents
+        run(base, 'make_tables.py', cwd=SRC)                  # manuscript tables (Markdown)
+        run(base, BUILD_SCRIPT, cwd=SRC)                      # Word documents
         run(base, 'make_tracked.py', cwd=SRC)                 # tracked-changes manuscript (needs Word)
     else:
         print('\nManuscript sources not present (not part of the public repository); '

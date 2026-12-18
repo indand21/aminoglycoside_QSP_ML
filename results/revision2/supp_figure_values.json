@@ -3,55 +3,55 @@
   "A": {
    "amikacin_n": 939,
    "amikacin_cfr_cmax8_pct": 52.6,
-   "amikacin_cfr_auc80_pct": 49.7,
+   "amikacin_cfr_auc80_pct": 52.1,
    "amikacin_rows": [
     {
      "mic": 0.25,
      "fraction": 0.0096,
      "pta_cmax8": 1.0,
-     "pta_auc80": 0.9531
+     "pta_auc80": 0.9989
     },
     {
      "mic": 0.5,
      "fraction": 0.0596,
      "pta_cmax8": 1.0,
-     "pta_auc80": 0.9489
+     "pta_auc80": 0.9944
     },
     {
      "mic": 1,
      "fraction": 0.1278,
      "pta_cmax8": 1.0,
-     "pta_auc80": 0.9414
+     "pta_auc80": 0.9866
     },
     {
      "mic": 2,
      "fraction": 0.1821,
      "pta_cmax8": 1.0,
-     "pta_auc80": 0.9286
+     "pta_auc80": 0.9732
     },
     {
      "mic": 4,
      "fraction": 0.1193,
      "pta_cmax8": 1.0,
-     "pta_auc80": 0.9191
+     "pta_auc80": 0.9632
     },
     {
      "mic": 8,
      "fraction": 0.033,
      "pta_cmax8": 0.7827,
-     "pta_auc80": 0.7891
+     "pta_auc80": 0.827
     },
     {
      "mic": 16,
      "fraction": 0.0298,
      "pta_cmax8": 0.0724,
-     "pta_auc80": 0.1949
+     "pta_auc80": 0.2042
     },
     {
      "mic": 32,
      "fraction": 0.1278,
      "pta_cmax8": 0.0,
-     "pta_auc80": 0.0021
+     "pta_auc80": 0.0022
     },
     {
      "mic": 64,
@@ -68,43 +68,43 @@
    ],
    "gentamicin_n": 561,
    "gentamicin_cfr_cmax8_pct": 45.4,
-   "gentamicin_cfr_auc80_pct": 42.4,
+   "gentamicin_cfr_auc80_pct": 44.4,
    "gentamicin_rows": [
     {
      "mic": 0.25,
      "fraction": 0.1729,
      "pta_cmax8": 1.0,
-     "pta_auc80": 0.9412
+     "pta_auc80": 0.9851
     },
     {
      "mic": 0.5,
      "fraction": 0.1604,
      "pta_cmax8": 1.0,
-     "pta_auc80": 0.9305
+     "pta_auc80": 0.9739
     },
     {
      "mic": 1,
      "fraction": 0.0891,
      "pta_cmax8": 1.0,
-     "pta_auc80": 0.9144
+     "pta_auc80": 0.9571
     },
     {
      "mic": 2,
      "fraction": 0.0392,
      "pta_cmax8": 0.7914,
-     "pta_auc80": 0.7433
+     "pta_auc80": 0.778
     },
     {
      "mic": 4,
      "fraction": 0.0125,
      "pta_cmax8": 0.0499,
-     "pta_auc80": 0.1141
+     "pta_auc80": 0.1194
     },
     {
      "mic": 8,
      "fraction": 0.0303,
      "pta_cmax8": 0.0,
-     "pta_auc80": 0.0018
+     "pta_auc80": 0.0019
     },
     {
      "mic": 16,
@@ -1086,7 +1086,7 @@
  },
  "_meta": {
   "script": "r2_figures_supp.py",
-  "figure_dir": "Manuscript_AAPS_Journal/Revision2_Submission/Supplementary/figure_png",
+  "figure_dir": "Manuscript_AAPS_Journal/Revision3_Submission/Supplementary/figure_png",
   "feature_ablation_available": true
  }
 }
