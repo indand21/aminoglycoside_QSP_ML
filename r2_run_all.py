@@ -100,6 +100,8 @@ def main():
         log='oof_nested.log')                                 # Tables 5C, 7 (slow)
     run(base, 'r2_shap.py')                                   # Table 6
     run(base, 'r2_dose_optimization.py')                      # Table 8 inputs, Figure 7, Table S3
+    run(base, 'r2_dose_optimization_crossfit.py',
+        log='dose_optimization_crossfit.log')                 # out-of-sample check (Revision 3)
     run(base, 'r2_table8.py')
     run(base, 'r2_sensitivity_cohorts.py', log='sensitivity_cohorts.log')  # Table S2 (10 cohorts in parallel)
     run(base, 'r2_sensitivity_sweep.py', log='sensitivity_sweep.log')      # Table S4 (130 cohorts, slow)

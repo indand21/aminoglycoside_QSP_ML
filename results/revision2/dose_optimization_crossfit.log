@@ -1,0 +1,36 @@
+Warning: TensorFlow not available. Deep learning models will be skipped.
+Warning: LightGBM not available.
+Warning: CatBoost not available.
+Warning: SHAP not available.
+r = 1 check: max |P(AKI) - production prediction| = 0.00e+00
+Fitting fold models (5 folds x 2 models, 100 Optuna trials) ...
+[I 2026-12-18 17:26:21,360] A new study created in memory with name: no-name-e4b9e460-4ea0-4830-bbd2-5af1f7e149e4
+  fold 1/5 nephrotoxicity_postdose  inner val AUC 0.893  (27 s)
+  fold 1/5 clinical_cure            inner val AUC 0.966  (17 s)
+  fold 2/5 nephrotoxicity_postdose  inner val AUC 0.927  (23 s)
+  fold 2/5 clinical_cure            inner val AUC 0.979  (21 s)
+  fold 3/5 nephrotoxicity_postdose  inner val AUC 0.927  (19 s)
+  fold 3/5 clinical_cure            inner val AUC 0.975  (20 s)
+  fold 4/5 nephrotoxicity_postdose  inner val AUC 0.952  (17 s)
+  fold 4/5 clinical_cure            inner val AUC 0.970  (22 s)
+  fold 5/5 nephrotoxicity_postdose  inner val AUC 0.937  (25 s)
+  fold 5/5 clinical_cure            inner val AUC 0.981  (13 s)
+Out-of-fold AUROC at the administered dose: {'nephrotoxicity_postdose': 0.9091793550622318, 'clinical_cure': 0.9583603699578712}
+{
+ "fit_seconds": 202.8767249584198,
+ "scoring_seconds": 18.694072484970093,
+ "total_seconds": 228.82072472572327
+}
+  n                                1500
+  optimal_dose_mg                  [985.9166666666666, 938.4394166666667, 1034.0130833333333]
+  dose_change_pct                  [-0.06927778231040566, -4.257168854663364, 3.9333356039225427]
+  pred_aki_change_pp               [-13.247444099423593, -14.439201680072049, -12.048702220743849]
+  pred_cure_change_pp              [4.678958801552653, 3.996340898588921, 5.345892233471386]
+  true_aki_change_pp               [-14.409896110910326, -15.8741742929896, -12.94330887877896]
+  true_cure_change_pp              [2.0044151026276693, 1.2989108638025317, 2.692498945482776]
+  pct_improved_true_objective      79.4
+  pct_worse_true_objective         19.933333333333334
+  corr_ml_oracle_dose              0.7030907645095495
+  corr_optimal_dose                0.8304136304121078
+  pct_same_optimal_dose            34.266666666666666
+  median_abs_dose_difference_pct   7.6923076923076925

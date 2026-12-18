@@ -254,11 +254,12 @@ def risk_stratification(oof, pipe):
 # --------------------------------------------------------------------------- #
 # 3. Feature-engineering ablation
 # --------------------------------------------------------------------------- #
-def tune_and_fit(pipe, X, y, tr, te):
-    """Replicates Phase 4: scaler on training split, Optuna (100 trials) on an
-    inner 80/20 split of the training data, refit on the full training split."""
+def tune_model(pipe, X, y, tr, n_trials=100):
+    """Replicates Phase 4 on the training rows tr: scaler on the training split,
+    Optuna (100 trials) on an inner 80/20 split of the training data, refit on
+    the full training split. Returns (scaler, fitted model, inner validation AUC)."""
     sc = StandardScaler().fit(X[tr])
-    Xtr, Xte, ytr = sc.transform(X[tr]), sc.transform(X[te]), y[tr]
+    Xtr, ytr = sc.transform(X[tr]), y[tr]
     spw = (ytr == 0).sum() / (ytr == 1).sum()
     a, b, ya, yb = train_test_split(Xtr, ytr, test_size=0.2, random_state=SEED, stratify=ytr)
     # Phase 4 writes Optuna plots to pipe.results_dir; send them to a scratch
@@ -267,11 +268,17 @@ def tune_and_fit(pipe, X, y, tr, te):
     pipe.results_dir.mkdir(parents=True, exist_ok=True)
     try:
         model, params, val = quiet(pipe.optimize_hyperparameters_optuna, a, ya, b, yb,
-                                   scale_pos_weight=spw, n_trials=100)
+                                   scale_pos_weight=spw, n_trials=n_trials)
     finally:
         pipe.results_dir = saved_dir
     model.fit(Xtr, ytr)
-    return model.predict_proba(Xte)[:, 1], val
+    return sc, model, val
+
+
+def tune_and_fit(pipe, X, y, tr, te):
+    """tune_model on the rows tr, then predicted probabilities for the rows te."""
+    sc, model, val = tune_model(pipe, X, y, tr)
+    return model.predict_proba(sc.transform(X[te]))[:, 1], val
 
 
 def ablation(pipe, setup):

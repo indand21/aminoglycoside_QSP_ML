@@ -34,6 +34,13 @@ Changes from phase5_dose_optimization.py (R1), in response to both reviewers:
   resamples). They reflect patient-sampling variability only, conditional on
   the fitted PopPK and ML models; PopPK posterior and ML-model uncertainty are
   not propagated.
+* Training-set overlap (Revision 3, Reviewer 3). The production models were
+  trained on 80% of the cohort, and each model's split was stratified on its own
+  outcome, so the two test sets differ: `held_out_test_patients` is the
+  nephrotoxicity test set, most of which trained the cure model. The summary
+  also reports the patients held out from both models, those that trained both,
+  and the cohort without the patients whose Phase 3 AUC24 was set to zero.
+  r2_dose_optimization_crossfit.py gives the fully out-of-sample evaluation.
 
 Outputs (results/revision2/):
     dose_optimization_patients.csv   per-patient doses, predicted and true outcomes
@@ -234,6 +241,11 @@ def predict_both(setup, X_eng):
     return p_aki, p_cure
 
 
+def production_predictor(setup):
+    """Predictor for score_grids: the Phase 4 production models for every patient."""
+    return lambda X_eng, rows: predict_both(setup, X_eng)
+
+
 def optimise_profile(grid_scores, pat, w, limits):
     """Recommended dose per patient for objective weights w; limits overrides the
     drug-specific trough thresholds (used for both the ML and the true objective)."""
@@ -274,8 +286,9 @@ def optimise_profile(grid_scores, pat, w, limits):
     return pd.DataFrame(rows).set_index('patient_id').loc[pat['patient_id']].reset_index()
 
 
-def run():
-    t_start = time.time()
+def prepare():
+    """Production setup, patient table, time-feature cache and oracle inputs (shared
+    with r2_dose_optimization_crossfit.py)."""
     pipe, setup = production_setup()
     neph = setup['nephrotoxicity_postdose']
     raw = neph['raw'].copy()                      # 42 raw post-dose columns, imputed
@@ -304,17 +317,23 @@ def run():
     # Oracle inputs
     truth = load_truth()
     o = oracle_inputs(pat, truth, conc, dosing)
+    return dict(pipe=pipe, setup=setup, raw=raw, nan_mask=nan_mask, pat=pat, dosing=dosing,
+                conc=conc, time_cache=time_cache, oracle=o, X1=X1, r1_check_max_dev=max_dev)
 
-    results = []
+
+def score_grids(ctx, predictor):
+    """ML-predicted and true outcomes for every patient at every candidate dose.
+    predictor(X_eng, rows) returns (P(AKI), P(cure)) for the engineered features
+    X_eng of the patients at row positions `rows` of ctx['pat']."""
+    pipe, raw, nan_mask, pat, o = ctx['pipe'], ctx['raw'], ctx['nan_mask'], ctx['pat'], ctx['oracle']
     grid_scores = {}
-    t_opt = time.time()
     for drug, grid in GRIDS.items():
         idx = np.where(pat['drug_name'] == drug)[0]
         d0 = pat.loc[idx, 'd0'].to_numpy()
         assert np.isin(d0, grid).all(), f'baseline dose not on {drug} grid'
         sub_raw = raw.iloc[idx].reset_index(drop=True)
         sub_nan = {c: nan_mask[c][idx] for c in SCALE_LINEAR}
-        sub_tc = time_cache.subset(idx)
+        sub_tc = ctx['time_cache'].subset(idx)
         sub_pat = pat.iloc[idx].reset_index(drop=True)
         limit = TROUGH_LIMIT[drug]
         n, G = len(idx), len(grid)
@@ -323,7 +342,7 @@ def run():
         for j, dose in enumerate(grid):
             r = dose / d0
             fr = dose_features(pipe, sub_raw, sub_nan, sub_tc, sub_pat, r)
-            P_aki[:, j], P_cure[:, j] = predict_both(setup, engineer(pipe, fr))
+            P_aki[:, j], P_cure[:, j] = predictor(engineer(pipe, fr), idx)
             CMAX_MIC[:, j], CMIN[:, j] = fr['Cmax_MIC'].to_numpy(), fr['Cmin'].to_numpy()
         # True outcomes over the same grid
         so = o.iloc[idx].reset_index(drop=True)
@@ -333,6 +352,15 @@ def run():
         grid_scores[drug] = dict(idx=idx, grid=grid, d0=d0, limit=limit, P_aki=P_aki,
                                  P_cure=P_cure, CMAX_MIC=CMAX_MIC, CMIN=CMIN, T_aki=T_aki,
                                  T_cure=T_cure, T_cmic=T_cmic, T_tr=T_tr)
+    return grid_scores
+
+
+def run():
+    t_start = time.time()
+    ctx = prepare()
+    pat = ctx['pat']
+    t_opt = time.time()
+    grid_scores = score_grids(ctx, production_predictor(ctx['setup']))
     t_opt = time.time() - t_opt
 
     # Optimise under each weight profile, and under the trough-threshold scenario
@@ -340,11 +368,41 @@ def run():
                 for pname, w in WEIGHT_PROFILES.items()}
     trough_profiles = {name: optimise_profile(grid_scores, pat, WEIGHTS, limits)
                        for name, limits in TROUGH_SCENARIOS.items()}
-    return pat, profiles, trough_profiles, dict(r1_check_max_dev=max_dev, scoring_seconds=t_opt,
+    return ctx, profiles, trough_profiles, dict(r1_check_max_dev=ctx['r1_check_max_dev'],
+                               scoring_seconds=t_opt,
                                total_seconds=time.time() - t_start,
                                n_patients=len(pat),
                                n_candidate_evaluations=int(sum(len(g['idx']) * len(g['grid'])
                                                                for g in grid_scores.values())))
+
+
+def subset_summaries(df, ctx):
+    """Summaries for the patient subsets defined by the two models' training splits
+    (each split is stratified on its own outcome, so the test sets differ) and for
+    the patients whose Phase 3 AUC24 was set to zero."""
+    from r2_tables import single_sample_window_ids
+    pid = ctx['pat']['patient_id'].to_numpy()
+    neph_test = set(pid[ctx['setup']['nephrotoxicity_postdose']['test']])
+    cure_test = set(pid[ctx['setup']['clinical_cure']['test']])
+    auc0 = single_sample_window_ids(ctx['conc'])
+    sets = {'cure_test_patients': df['patient_id'].isin(cure_test),
+            'held_out_both_models': df['patient_id'].isin(neph_test & cure_test),
+            'trained_both_models': ~df['patient_id'].isin(neph_test | cure_test),
+            'excluding_auc24_single_sample_window': ~df['patient_id'].isin(auc0),
+            'auc24_single_sample_window_only': df['patient_id'].isin(auc0)}
+    out = {k: summarise(df[m]) for k, m in sets.items()}
+    out['subset_definitions'] = {
+        'held_out_test_patients': (f'nephrotoxicity model test set (N = {len(neph_test)}); '
+                                   f'{len(neph_test - cure_test)} of these patients were in the cure '
+                                   'model training set'),
+        'n_neph_test_in_cure_train': len(neph_test - cure_test),
+        'cure_test_patients': 'cure model test set',
+        'held_out_both_models': 'in the test sets of both post-dose models',
+        'trained_both_models': 'in the training sets of both post-dose models',
+        'excluding_auc24_single_sample_window': ('patients whose Phase 3 AUC24 window held two or more '
+                                                 'samples (AUC24 not set to zero)'),
+        'auc24_single_sample_window_only': 'patients whose Phase 3 AUC24 was set to zero'}
+    return out
 
 
 # --------------------------------------------------------------------------- #
@@ -414,15 +472,16 @@ def summarise(df):
 
 def main():
     OUT_DIR.mkdir(parents=True, exist_ok=True)
-    pat, profiles, trough_profiles, timing = run()
+    ctx, profiles, trough_profiles, timing = run()
     base = profiles['Baseline (0.40/0.30/0.20/0.10)']
     base.to_csv(OUT_DIR / 'dose_optimization_patients.csv', index=False)
 
-    test_ids = set(pat['patient_id'].iloc[
-        __import__('r2_ml_common').split_indices(
-            __import__('r2_ml_common').load_pipeline().data['nephrotoxicity'].astype(int).to_numpy())[1]])
+    # Key kept for the manuscript build: the nephrotoxicity model's test set only
+    # (most of these patients trained the cure model; see subset_definitions)
+    test_ids = set(ctx['pat']['patient_id'].to_numpy()[ctx['setup']['nephrotoxicity_postdose']['test']])
     summary = {'all': summarise(base),
                'held_out_test_patients': summarise(base[base['patient_id'].isin(test_ids)])}
+    summary.update(subset_summaries(base, ctx))
     for drug in ['amikacin', 'gentamicin']:
         summary[drug] = summarise(base[base['drug'] == drug])
         for interval, g in base[base['drug'] == drug].groupby('interval_h'):
