@@ -14,6 +14,18 @@ CLSI M100 (33rd ed., 2023) breakpoints. Gentamicin has no CLSI breakpoint for
 P. aeruginosa in that edition, and the amikacin P. aeruginosa breakpoint applies
 to urinary isolates only; other isolates are reported as "no breakpoint".
 
+AUC24 with a single sample in its window (Revision 3, Reviewer 3). Phase 3
+computes AUC24 by the trapezoidal rule over the last 24 h of sampling and sets it
+to zero when that window holds fewer than two samples. Most such patients have
+several samples in total but only one in the last 24 h (mainly q36h/q48h
+dosing), so a zero reflects the estimator, not zero exposure.
+`auc24_single_sample_window` reports AUC-based attainment and
+CFR with these patients (a) as published, (b) treated as missing, and (c) with
+AUC24 estimated from the whole concentration record, and compares each with the
+simulator's true steady-state daily AUC (dose x 24/tau / true CL). Table 4
+itself uses (b): its AUC-based rows, CFR and means treat these values as missing,
+with AUC-specific denominators (`n_auc`).
+
 Output: results/revision2/table2_values.json, table4_values.json
 """
 
@@ -150,10 +162,11 @@ def table2(df):
 
 def attain(sub):
     tl = sub['trough_limit']
+    n_auc = int(sub['AUC_MIC'].notna().sum())    # AUC24 missing (single-sample window) excluded
     return {
-        'n': len(sub),
+        'n': len(sub), 'n_auc': n_auc,
         'cmax_mic_8': n_pct(sub['Cmax_MIC'] >= 8), 'cmax_mic_10': n_pct(sub['Cmax_MIC'] >= 10),
-        'auc_mic_80': n_pct(sub['AUC_MIC'] >= 80), 'auc_mic_100': n_pct(sub['AUC_MIC'] >= 100),
+        'auc_mic_80': n_pct(sub['AUC_MIC'] >= 80, n_auc), 'auc_mic_100': n_pct(sub['AUC_MIC'] >= 100, n_auc),
         'cmin_drug': n_pct(sub['Cmin'] < tl), 'cmin_2': n_pct(sub['Cmin'] < 2), 'cmin_1': n_pct(sub['Cmin'] < 1),
         'combined': n_pct((sub['Cmax_MIC'] >= 8) & (sub['Cmin'] < tl)),
         'combined_optimal': n_pct((sub['Cmax_MIC'] >= 10) & (sub['Cmin'] < 1)),
@@ -161,6 +174,14 @@ def attain(sub):
 
 
 def table4(df):
+    # Option (a), Revision 3: AUC24 that Phase 3 set to zero (fewer than two samples in
+    # its window) is treated as missing in every AUC-based row, CFR and mean
+    n_zero = int((df['AUC24'] == 0).sum())
+    zero_by_interval = {f'q{int(h)}h': int(((df['AUC24'] == 0) & (df['interval_h'] == h)).sum())
+                        for h in sorted(df['interval_h'].unique())}
+    miss = df['patient_id'].isin(single_sample_window_ids()).to_numpy()
+    df = df.copy()
+    df.loc[miss, ['AUC24', 'AUC_MIC']] = np.nan
     t = {'A': {'combined': attain(df), 'amikacin': attain(df[df['drug'] == 'amikacin']),
                'gentamicin': attain(df[df['drug'] == 'gentamicin'])}}
     t['B'] = {r: {g: attain(df[(df['renal'] == r) & ((df['drug'] == g) if g != 'combined' else True)])
@@ -174,31 +195,128 @@ def table4(df):
     for drug in ['amikacin', 'gentamicin']:
         sub = df[df['drug'] == drug]
         f = sub['mic'].value_counts(normalize=True).reindex(DILUTIONS, fill_value=0.0)
+        auc = sub['AUC24'].dropna()               # MIC distribution: all of the drug's patients
         rows = []
         for m in DILUTIONS:
             rows.append({'mic': m, 'fraction': round(float(f[m]), 4),
                          'pta_cmax8': round(float((sub['Cmax'] / m >= 8).mean()), 4),
-                         'pta_auc80': round(float((sub['AUC24'] / m >= 80).mean()), 4)})
+                         'pta_auc80': round(float((auc / m >= 80).mean()), 4)})
         cfr[drug] = {'rows': rows,
                      'cfr_cmax8': round(float(sum(r['fraction'] * r['pta_cmax8'] for r in rows)), 4),
                      'cfr_auc80': round(float(sum(r['fraction'] * r['pta_auc80'] for r in rows)), 4),
-                     'n': len(sub)}
+                     'n': len(sub), 'n_auc': int(len(auc))}
     w = {d: cfr[d]['n'] / len(df) for d in cfr}
     cfr['combined'] = {k: round(sum(w[d] * cfr[d][k] for d in w), 4) for k in ['cfr_cmax8', 'cfr_auc80']}
     t['D'] = cfr
     t['E'] = {g: {c: mean_sd(s[c], 2 if c == 'Cmin' else 1) for c in ['Cmax', 'Cmin', 'AUC24', 'Cmax_MIC', 'AUC_MIC']}
               for g, s in [('combined', df), ('amikacin', df[df['drug'] == 'amikacin']),
                            ('gentamicin', df[df['drug'] == 'gentamicin'])]}
-    t['notes'] = {'n_auc24_zero': int((df['AUC24'] == 0).sum()),
-                  'auc24_zero_by_interval': {f'q{int(h)}h': int(((df['AUC24'] == 0) & (df['interval_h'] == h)).sum())
-                                             for h in sorted(df['interval_h'].unique())}}
+    t['notes'] = {'n_auc24_zero': n_zero, 'auc24_zero_by_interval': zero_by_interval,
+                  'auc_rows_exclude_n': int(miss.sum()),
+                  'auc_rows_n': {g: int((df['AUC24'].notna() & ((df['drug'] == g) if g != 'combined' else True)).sum())
+                                 for g in ['combined', 'amikacin', 'gentamicin']},
+                  'auc_handling': ('AUC24 that Phase 3 set to zero (fewer than two concentrations in the '
+                                   'last 24 h of sampling) is treated as missing in all AUC-based rows, '
+                                   'CFR and means; see auc24_single_sample_window')}
     return t
+
+
+AUC24_WINDOW_H = 24.0   # Phase 3: AUC24 over the last 24 h of sampling
+
+
+def auc24_window(conc):
+    """Per patient, as in phase3_pkpd_modeling.calculate_pk_indices: number of
+    samples in the AUC24 window, total samples, and the Phase 3 formula
+    (trapezoid x 24 / span) applied to the whole concentration record."""
+    rows = []
+    for pid, g in conc.sort_values('time').groupby('patient_id'):
+        t, c = g['time'].to_numpy(float), g['concentration'].to_numpy(float)
+        n_win = int((t >= t.max() - AUC24_WINDOW_H).sum()) if t.max() >= AUC24_WINDOW_H else len(t)
+        span = t[-1] - t[0]
+        full = float(np.trapezoid(c, t) * 24.0 / span) if len(t) > 1 and span > 0 else np.nan
+        rows.append({'patient_id': pid, 'n_in_window': n_win, 'n_samples': len(t), 'auc24_full_record': full})
+    return pd.DataFrame(rows)
+
+
+def single_sample_window_ids(conc=None):
+    """Patients whose Phase 3 AUC24 was set to zero (fewer than two samples in the window)."""
+    conc = pd.read_csv(REPO_ROOT / 'data' / 'concentrations.csv') if conc is None else conc
+    w = auc24_window(conc)
+    return set(w.loc[w['n_in_window'] < 2, 'patient_id'])
+
+
+def auc_attainment(df, auc):
+    """PTA (AUC24/MIC >= 80 and >= 100), CFR (AUC24/MIC >= 80) and mean AUC24 for the
+    AUC24 values `auc` (aligned with df; NaN = excluded), overall and by drug."""
+    out = {}
+    cfr = {}
+    for g in ['combined', 'amikacin', 'gentamicin']:
+        m = np.ones(len(df), bool) if g == 'combined' else (df['drug'] == g).to_numpy()
+        a, mic = auc[m], df['mic'].to_numpy()[m]
+        ok = ~np.isnan(a)
+        out[g] = {'n': int(ok.sum()),
+                  'auc_mic_80': n_pct(a[ok] / mic[ok] >= 80), 'auc_mic_100': n_pct(a[ok] / mic[ok] >= 100),
+                  'auc24_mean_sd': mean_sd(a[ok])}
+        if g != 'combined':
+            # As Table 4D: the drug's full MIC distribution; PTA over the evaluable exposures
+            f = df.loc[m, 'mic'].value_counts(normalize=True).reindex(DILUTIONS, fill_value=0.0)
+            cfr[g] = float(sum(round(float(f[d]), 4) * round(float((a[ok] / d >= 80).mean()), 4)
+                               for d in DILUTIONS))
+            out[g]['cfr_auc80'] = round(cfr[g], 4)
+    n = {g: int((df['drug'] == g).sum()) for g in cfr}
+    out['combined']['cfr_auc80'] = round(sum(n[g] * cfr[g] for g in cfr) / sum(n.values()), 4)
+    return out
+
+
+def auc24_sensitivity(df):
+    conc = pd.read_csv(REPO_ROOT / 'data' / 'concentrations.csv')
+    w = df[['patient_id']].merge(auc24_window(conc), on='patient_id', how='left')
+    flag = (w['n_in_window'] < 2).to_numpy()
+    # The flag must identify exactly the patients Phase 3 assigned AUC24 = 0
+    assert set(df.loc[flag, 'patient_id']) == set(df.loc[df['AUC24'] == 0, 'patient_id']), \
+        'single-sample-window flag does not match AUC24 == 0'
+
+    from r2_simulator_truth import load_truth
+    cl = df[['patient_id']].merge(load_truth()[['patient_id', 'CL_individual']], on='patient_id', how='left')
+    true_auc = (df['first_dose'] * 24.0 / df['interval_h'] / cl['CL_individual']).to_numpy()
+
+    pub = df['AUC24'].to_numpy(float)
+    full = np.where(flag, w['auc24_full_record'].to_numpy(), pub)
+    variants = {'published_zero': pub,
+                'excluded': np.where(flag, np.nan, pub),
+                'full_record_estimate': full,
+                'true_steady_state_reference': true_auc}
+    ratio = pub[~flag] / true_auc[~flag]
+    aff = df.loc[flag]
+    return {
+        'rule': ('Phase 3 AUC24 = trapezoid over the last 24 h of sampling x 24 / span; set to 0 '
+                 'when that window holds fewer than two samples. full_record_estimate applies the '
+                 'same formula to the whole concentration record for those patients only; '
+                 'true_steady_state_reference = first dose x 24 / interval / true CL (simulator).'),
+        'n_affected': int(flag.sum()),
+        'affected_by_drug': {d: int((aff['drug'] == d).sum()) for d in ['amikacin', 'gentamicin']},
+        'affected_by_interval': {f'q{int(h)}h': int((aff['interval_h'] == h).sum())
+                                 for h in sorted(df['interval_h'].unique())},
+        'affected_total_samples': {int(k): int(v) for k, v in
+                                   w.loc[flag, 'n_samples'].value_counts().sort_index().items()},
+        'affected_with_one_sample_total': int((w.loc[flag, 'n_samples'] == 1).sum()),
+        'affected_true_auc24_median_iqr': [round(float(v), 1) for v in np.percentile(true_auc[flag], [50, 25, 75])],
+        'affected_true_auc_mic_ge80': int((true_auc[flag] / aff['mic'].to_numpy() >= 80).sum()),
+        'affected_full_record_ge80': int((full[flag] / aff['mic'].to_numpy() >= 80).sum()),
+        'estimator_vs_true_unaffected': {
+            'n': int((~flag).sum()),
+            'spearman': round(float(pd.Series(pub[~flag]).corr(pd.Series(true_auc[~flag]), method='spearman')), 3),
+            'median_ratio_estimate_to_true': round(float(np.median(ratio)), 2),
+            'ratio_iqr': [round(float(v), 2) for v in np.percentile(ratio, [25, 75])]},
+        'attainment': {k: auc_attainment(df, v) for k, v in variants.items()},
+    }
 
 
 def main():
     OUT_DIR.mkdir(parents=True, exist_ok=True)
     df = load()
     t2, t4 = table2(df), table4(df)
+    t4['auc24_single_sample_window'] = auc24_sensitivity(df)
     (OUT_DIR / 'table2_values.json').write_text(json.dumps(t2, indent=1))
     (OUT_DIR / 'table4_values.json').write_text(json.dumps(t4, indent=1))
     print(json.dumps(t2, indent=None)[:6000])
